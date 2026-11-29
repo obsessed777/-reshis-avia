@@ -1,19 +1,20 @@
+import type { NextRequest } from 'next/server';
 import 'server-only';
 import type { Forecast } from '@/lib/contracts/forecast';
 import type { HistoryItem } from '@/lib/contracts/history';
-import { createAuth, errorResponse, response } from '@/lib/server/auth/core';
-import type { NextRequest } from 'next/server';
+import { errorResponse, publicUser, response } from '@/lib/server/auth/core';
+import { createAuth } from '@/lib/server/auth/neon';
 
-export async function historySession(request: NextRequest) {
-  const auth = createAuth(request);
+export async function historySession() {
+  const auth = createAuth();
   if (!auth) return response({ error: { code: 'HISTORY_UNAVAILABLE' } }, 503);
-  const { data, error } = await auth.client.auth.getUser();
-  if (error || !data.user) {
+  const { data, error } = await auth.getSession();
+  const user = publicUser(data?.user ?? null);
+  if (error || !user) {
     const status = error ? errorResponse(error, 'me').status : 401;
-    if (status === 401) auth.clear();
-    return auth.apply(response({ error: { code: status === 401 ? 'UNAUTHENTICATED' : 'HISTORY_UNAVAILABLE' } }, status));
+    return response({ error: { code: status === 401 ? 'UNAUTHENTICATED' : 'HISTORY_UNAVAILABLE' } }, status);
   }
-  return { auth, user: data.user };
+  return user;
 }
 
 export function historyItem(row: { id: string; created_at: string; snapshot: unknown }): HistoryItem {

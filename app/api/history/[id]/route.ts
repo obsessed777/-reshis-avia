@@ -1,17 +1,17 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { getHistory } from '@/lib/server/history/store';
 import { response } from '@/lib/server/auth/core';
 import { historyItem, historySession } from '@/lib/server/history';
 
-export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
+export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   try {
-    const session = await historySession(request);
+    const session = await historySession();
     if (session instanceof Response) return session;
-    const { auth, user } = session;
+    const user = session;
     const { id } = await context.params;
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return auth.apply(response({ error: { code: 'NOT_FOUND' } }, 404));
-    const { data, error } = await auth.client.from('forecast_history').select('id,created_at,snapshot').eq('user_id', user.id).eq('id', id).maybeSingle();
-    if (error) return auth.apply(response({ error: { code: 'HISTORY_UNAVAILABLE' } }, 503));
-    if (!data) return auth.apply(response({ error: { code: 'NOT_FOUND' } }, 404));
-    return auth.apply(response(historyItem(data), 200));
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return response({ error: { code: 'NOT_FOUND' } }, 404);
+    const row = await getHistory(user.id, id);
+    if (!row) return response({ error: { code: 'NOT_FOUND' } }, 404);
+    return response(historyItem(row), 200);
   } catch { return response({ error: { code: 'HISTORY_UNAVAILABLE' } }, 503); }
 }

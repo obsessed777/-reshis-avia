@@ -1,9 +1,7 @@
-﻿import { createServerClient } from '@supabase/ssr';
 import { NextRequest, NextResponse } from 'next/server';
 import 'server-only';
 
 export type AuthUser = { id: string; email: string };
-type CookieWrite = { name: string; value: string; options: Parameters<NextResponse['cookies']['set']>[2] };
 const headers = { 'Cache-Control': 'private, no-store, no-cache, must-revalidate, max-age=0', 'Vary': 'Cookie', 'Pragma': 'no-cache', 'Expires': '0' };
 
 export function response(body: unknown, status: number) {
@@ -54,34 +52,10 @@ export async function credentials(request: NextRequest): Promise<{ email: string
     return response({ error: 'invalid_input' }, 422);
   return { email: email.trim(), password };
 }
-export function createAuth(request: NextRequest) {
-  const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key) return null;
-  let cookiePrefix: string;
-  try { cookiePrefix = 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token'; }
-  catch { return null; }
-  const writes: CookieWrite[] = [];
-  const secure = new URL(request.url).protocol === 'https:';
-  const client = createServerClient(url, key, {
-    cookieOptions: { httpOnly: true, secure, sameSite: 'lax', path: '/' },
-    cookies: {
-      getAll: () => request.cookies.getAll(),
-      setAll: cookies => { for (const cookie of cookies) writes.push({ ...cookie, options: { ...cookie.options, httpOnly: true, secure, sameSite: 'lax', path: '/', domain: undefined } }); },
-    },
-  });
-  function clear() {
-    for (const cookie of request.cookies.getAll()) {
-      if (cookie.name === cookiePrefix || cookie.name.startsWith(cookiePrefix + '.') || cookie.name === cookiePrefix + '-code-verifier' || cookie.name.startsWith(cookiePrefix + '-code-verifier.')) writes.push({ name: cookie.name, value: '', options: { httpOnly: true, secure, sameSite: 'lax', path: '/', maxAge: 0 } });
-    }
-  }
-  function apply(result: NextResponse) { for (const { name, value, options } of writes) result.cookies.set(name, value, options); return result; }
-  return { client, clear, apply };
-}
 export function errorResponse(error: { status?: number; code?: string }, action: 'login' | 'register' | 'me') {
   if (error.status === 429) return response({ error: 'rate_limit' }, 429);
   if (action === 'login' && (error.status === 400 || error.status === 401)) return response({ error: 'invalid_credentials' }, 401);
-  if (action === 'register' && (error.code === 'user_already_exists' || error.code === 'email_exists')) return response({ error: 'account_exists' }, 409);
+  if (action === 'register' && (error.code === 'user_already_exists' || error.code === 'email_exists' || error.code === 'USER_ALREADY_EXISTS' || error.code === 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL')) return response({ error: 'account_exists' }, 409);
   if (action === 'register' && (error.status === 422 || error.code === 'weak_password' || error.code === 'email_address_invalid')) return response({ error: 'invalid_input' }, 422);
   if (action === 'me' && (error.status === 400 || error.status === 401 || error.status === 403)) return response({ error: 'unauthenticated' }, 401);
   return response({ error: 'unavailable' }, 503);

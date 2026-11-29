@@ -21,11 +21,11 @@ npm ci
 npm run dev
 ```
 
-Откройте http://localhost:3000. Для авторизации создайте `.env.local` с переменными `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` и `APP_ORIGIN` (локально `http://localhost:3000`). Значения URL и publishable key возьмите из своего проекта Supabase; файлы окружения не следует публиковать. В Supabase Auth включите вход по email и паролю и отключите Confirm email для регистрации без письма. Service role key не нужен. Без настроенного Supabase расчёт остаётся доступным, авторизация и история не работают.
+Откройте http://localhost:3000. Для входа задайте в `.env.local` переменные `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` (случайная строка не короче 32 символов), `DATABASE_URL` и `APP_ORIGIN` (локально `http://localhost:3000`). В проекте Neon включите Managed Better Auth с регистрацией по email и паролю. Публичный расчёт доступен без подключения базы.
 
-Для истории в своём Supabase примените SQL из `supabase/migrations/20261113152620_create_forecast_history.sql`. Он создаёт таблицу со снимками расчётов, индекс и RLS-политики чтения/добавления только собственных записей; анонимного доступа, изменения и удаления через API нет. Сохранение истории выполняется отдельным запросом, поэтому ошибка БД не блокирует результат калькулятора. История доступна через меню аккаунта и блок под графиком; список загружается страницами по 20 записей.
+Для истории создайте закрытую таблицу из `neon/forecast_history.sql` и выдайте серверной роли только SELECT и INSERT. API выбирает записи по ID пользователя из проверенной сессии Neon Auth. Список загружается по 20 записей. Ошибка истории не влияет на публичный калькулятор.
 
-Проверка истории против запущенного приложения: `node scripts/test-history.mjs`. Скрипт создаёт синтетические тестовые аккаунты и записи, проверяет сохранение, пагинацию и RLS; для него нужны локальные переменные Supabase. Адреса задаются через `HISTORY_TEST_URL` и `HISTORY_SECOND_URL`.
+Проверка истории против запущенного приложения: `node scripts/test-history.mjs`. Скрипт использует синтетические аккаунты и проверяет сохранение, пагинацию и изоляцию пользователей. Адреса задаются через `HISTORY_TEST_URL` и `HISTORY_SECOND_URL`.
 
 ```bash
 npm run build
@@ -37,7 +37,7 @@ npm start
 
 ## Размещение
 
-Приложение рассчитано на Vercel и Cloudflare Workers через OpenNext. На каждом хостинге задайте `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` и `APP_ORIGIN` с origin именно этого размещения; оба могут использовать один проект Supabase. Для Vercel используется стандартная сборка `npm run build`. Для Cloudflare доступны `npm run worker:build`, `npm run worker:preview` и `npm run worker:deploy` после настройки аккаунта и окружения.
+Приложение рассчитано на Vercel и Cloudflare Workers через OpenNext. На каждом хостинге задайте `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `DATABASE_URL` и `APP_ORIGIN` с origin именно этого размещения; оба могут использовать один проект Neon. Для Vercel используется стандартная сборка `npm run build`. Для Cloudflare доступны `npm run worker:build`, `npm run worker:preview` и `npm run worker:deploy` после настройки аккаунта и окружения.
 
 Рабочие адреса: [Vercel](https://reshis-avia-taupe.vercel.app/) и [Cloudflare](https://reshis-avia.dprostoboria9090.workers.dev/). Оба используют общую базу аккаунтов; вход на каждом адресе выполняется отдельно. Выход на одном адресе сохраняет сессию другого.
 

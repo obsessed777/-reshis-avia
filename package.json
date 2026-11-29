@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint app components lib --ext .js,.jsx,.ts,.tsx",
     "test": "node scripts/smoke.mjs",
     "worker:build": "node scripts/worker-build.mjs",
     "worker:preview": "opennextjs-cloudflare preview",
@@ -16,10 +16,12 @@
     "worker:deploy": "npm run worker:build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@neon/auth": "0.8.2",
+    "@neondatabase/serverless": "1.2.2",
     "@opennextjs/cloudflare": "1.20.17",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.114.0",
-    "next": "^15.5.29",
+    "next": "16.4.6",
     "react": "^18",
     "react-dom": "^18"
   },
